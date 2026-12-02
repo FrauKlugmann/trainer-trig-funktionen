@@ -209,8 +209,12 @@ const LEVELS=[
     {id:"2b",nr:"2-2",name:"Parameter e",gen:g2e},
     {id:"2c",nr:"2-3",name:"Parameter b",gen:g2b},
     {id:"2d",nr:"2-4",name:"Parameter d",gen:g2d}]},
-  {nr:3,name:"kommt bald",info:""}];
-const ALLE_LEVEL_DA=false; /* auf true setzen, wenn Level 2 und 3 gebaut sind */
+  {nr:3,name:"Untersuchen und anwenden",spiele:[
+    {id:"3a",nr:"3-1",name:"Eigenschaften",gen:g3a},
+    {id:"3b",nr:"3-2",name:"Merkpunkte",gen:g3b},
+    {id:"3c",nr:"3-3",name:"Gleichung aufstellen",gen:g3c},
+    {id:"3d",nr:"3-4",name:"Sachaufgaben",gen:g3d,runde:5}]}];
+const ALLE_LEVEL_DA=true; /* auf true setzen, wenn Level 2 und 3 gebaut sind */
 const ALLE=LEVELS.flatMap(l=>l.spiele||[]);
 const BONUS_PRO_MUENZE=5, HTML=true, STD_EINHEIT="";
 let S={stars:{},bonus:{},topf:0,muenzen:0,mcredit:{},lehrer:false};
@@ -533,7 +537,100 @@ function g2d(lv){const f=pick(["sin","cos"]);
   return mc(`An welcher Stelle hat ${gl(f,{...P0,d:d})} ${z}?`,"",d>0?(f==="sin"?fr("π",2):fr("3π",2)):fr("π",2),[fr("π",2),fr("3π",2),"π","0"],`Der Graph ist ${vText(d)} verschoben. Verschiebe die Merkpunkte von ${f} x und lies ab.`);
 }
 
-const MASTER=[];
+
+/* ═══ Level 3 „Untersuchen und anwenden“ (Woche 3): mehrere Parameter gleichzeitig ═══
+   Runde 1 (0★): zwei Parameter · Runde 2 (1★): drei · Runde 3 (2★): alle vier; d nur ±π/2, ±π */
+const L3A=[2,3,0.5,1.5,2.5,4],L3B=[2,3,4,0.5],L3D=[Math.PI/2,-Math.PI/2,Math.PI,-Math.PI],L3E=[1,2,-1,-2,1.5,-1.5,3,-3,0.5];
+function rp3(lv){const anz=lv+2,pool=lv===0?["a","b","e"]:["a","b","d","e"];const w=shuffle(pool).slice(0,anz);if(lv===2)w.splice(0,9,"a","b","d","e");
+  const p={...P0};if(w.includes("a"))p.a=pick(L3A);if(w.includes("b"))p.b=pick(L3B);if(w.includes("d"))p.d=pick(L3D);if(w.includes("e"))p.e=pick(L3E);return p;}
+/* Vielfache von π als Text (z/n · π) */
+function px(v){if(Math.abs(v)<1e-9)return"0";const r=v/Math.PI;for(const n of [1,2,3,4,6,8,12]){const z=Math.round(r*n);if(Math.abs(r-z/n)<1e-9){const[zz,nn]=kuerze(z,n);return pb(zz,nn);}}return m_(Math.round(v*100)/100);}
+function glK(f,p,name){name=name||"f";const aT=p.a===1?"":pA(kz(p.a))+" · ";
+  const dTx=p.d?" "+(p.d>0?"+ ":"− ")+pD(dT(Math.abs(p.d))):"";let arg;
+  if(p.b!==1&&p.d)arg=pB(kz(p.b))+" · (x"+dTx+")";else if(p.b!==1)arg=pB(kz(p.b))+" · x";else if(p.d)arg="x"+dTx;else arg="x";
+  const fn=arg==="x"?fN(f)+" x":fN(f)+"("+arg+")";const eT=p.e?" "+(p.e>0?"+ ":"− ")+pE(kz(Math.abs(p.e))):"";
+  return `${name}(x) = ${aT}${fn}${eT}`;}
+const perT=b=>px(2*Math.PI/b);
+const yR=p=>[Math.floor(p.e-p.a-.5),Math.ceil(p.e+p.a+.5)];
+function bild3(f,p,mitGrund){const[y0,y1]=yR(p);const per=2*Math.PI/p.b,k0=p.d>0?-2:0,k1=Math.min(8,Math.max(4,Math.ceil((per-p.d)/(Math.PI/2))));
+  const u=Math.max(14,Math.min(30,Math.floor(300/(y1-y0)),Math.floor(420/((k1-k0)*Math.PI/2))));return pBild(f,p,k0,k1,y0,y1,u,mitGrund);}
+/* Merkpunkte (x,y) einer Periode ab dem Startpunkt x = −d */
+const mp3=(f,p)=>{const per=2*Math.PI/p.b,pat=f==="cos"?[1,0,-1,0,1]:[0,1,0,-1,0];return pat.map((s,i)=>[-p.d+i*per/4,p.e+p.a*s]);};
+
+/* 3-1 Eigenschaften */
+function g3a(lv){const f=pick(["sin","cos"]),p=rp3(lv),G=glK(f,p),t=rnd(0,5),per=perT(p.b);
+  if(t===0)return num(`Welche Amplitude hat ${G}?`,p.a,"",`Die Amplitude ist a = ${m_(p.a)}.`);
+  if(t===1)return mc(`Welche Periode hat ${G}?`,"",per,[perT(p.b*2),perT(p.b/2),"2π",px(Math.PI*p.b)],`Periode: 2π : ${m_(p.b)} = ${per}`);
+  if(t===2)return num(`Wo liegt die Mittellinie von ${G}? y = ?`,p.e,"",`Die Mittellinie ist y = e = ${m_(p.e)}.`);
+  if(t===3)return mc(`Welchen Wertebereich hat ${G}?`,"","W = "+ivl(p.e-p.a,p.e+p.a),["W = "+ivl(-p.a,p.a),"W = "+ivl(p.e-1,p.e+1),"W = "+ivl(p.e-2*p.a,p.e+2*p.a),"W = "+ivl(p.a-p.e,p.a+p.e)],`Mittellinie ${m_(p.e)}, Amplitude ${m_(p.a)}: von ${m_(p.e)} − ${m_(p.a)} = ${m_(p.e-p.a)} bis ${m_(p.e)} + ${m_(p.a)} = ${m_(p.e+p.a)}.`);
+  if(t===4){const gr=rnd(0,1)===1;return num(`Wie groß ist der ${gr?"größte":"kleinste"} Funktionswert von ${G}?`,gr?p.e+p.a:p.e-p.a,"",`${gr?"e + a":"e − a"} = ${m_(p.e)} ${gr?"+":"−"} ${m_(p.a)} = ${m_(gr?p.e+p.a:p.e-p.a)}`);}
+  if(p.d)return mc(`Wie ist der Graph von ${G} in x-Richtung verschoben?`,"",vText(p.d),VT,`d = ${p.d>0?"":"−"}${dT(Math.abs(p.d))}: ${p.d>0?"Plus heißt links":"Minus heißt rechts"}.`);
+  const M=mp3(f,p),h=f==="sin"?M[1]:M[0];return mc(`Wo liegt der erste Hochpunkt (x ≥ 0) von ${G}?`,"",`H( ${px(h[0])} | ${m_(h[1])} )`,[`H( ${px(h[0]*2||Math.PI)} | ${m_(h[1])} )`,`H( ${px(h[0])} | ${m_(p.a)} )`,`H( ${px(h[0]+Math.PI/2)} | ${m_(h[1])} )`],
+    `${f==="sin"?"Der Sinus erreicht nach einem Viertel der Periode den Hochpunkt: "+per+" : 4 = "+px(h[0]):"Der Kosinus beginnt im Hochpunkt bei x = 0"}. y = e + a = ${m_(h[1])}.`);}
+
+/* 3-2 Merkpunkte zum Zeichnen */
+function g3b(lv){const f=pick(["sin","cos"]),p=rp3(lv),G=glK(f,p),M=mp3(f,p),t=rnd(0,3),ab=px(2*Math.PI/p.b/4);
+  if(t===0)return mc(`Welchen Abstand haben die Merkpunkte von ${G}?`,"",ab,[px(2*Math.PI/p.b/2),perT(p.b),px(Math.PI/2*p.b)].filter(x=>x!==ab).concat([fr("π",2),"π"]),`Periode ${perT(p.b)}, geteilt durch 4: ${ab}`);
+  if(t===1)return mc(`Bei welchem x liegt der Startpunkt (erster Merkpunkt) von ${G}?`,"",px(-p.d),["0",px(p.d||Math.PI/2),px(-p.d+Math.PI),fr("π",2)],`Der Startpunkt liegt bei x = −d = ${px(-p.d)}.`);
+  if(t===2){const i=rnd(1,4);return num(`Welchen y-Wert hat der ${["","zweite","dritte","vierte","fünfte"][i]} Merkpunkt von ${G}?`,M[i][1],"",`Muster ${f==="sin"?"Mitte, oben, Mitte, unten, Mitte":"oben, Mitte, unten, Mitte, oben"}: ${m_(M[i][1])} (Mittellinie ${m_(p.e)}, Amplitude ${m_(p.a)})`);}
+  const i=rnd(1,4),q=M[i],fx=[M[(i+1)%5][0],q[0]+Math.PI/2,-q[0]].map(px);return mc(`Welche x-Koordinate hat der ${["","zweite","dritte","vierte","fünfte"][i]} Merkpunkt von ${G}?`,"",px(q[0]),fx,`Start bei ${px(M[0][0])}, dann ${i}-mal den Abstand ${ab} dazu: ${px(q[0])}`);}
+
+/* 3-3 Gleichung aufstellen */
+function g3c(lv){const f=pick(["sin","cos"]),p=rp3(lv),t=rnd(0,3);
+  if(t<=1){const bild=bild3(f,p,false),q=pick(lv===2?["a","e","b","ganz"]:["a","e","b"]);
+    if(q==="a")return pq(num(`Lies am Graphen ab: Wie groß ist a? (max − min) : 2`,p.a,"",`max ${m_(p.e+p.a)}, min ${m_(p.e-p.a)}: (${m_(p.e+p.a)} − (${m_(p.e-p.a)})) : 2 = ${m_(p.a)}`,bild));
+    if(q==="e")return pq(num(`Lies am Graphen ab: Wie groß ist e? (max + min) : 2`,p.e,"",`(${m_(p.e+p.a)} + (${m_(p.e-p.a)})) : 2 = ${m_(p.e)}`,bild));
+    if(q==="b")return pq(num(`Lies die Periode ab und berechne b.`,p.b,"",`Periode ${perT(p.b)}: b = 2π : ${perT(p.b)} = ${m_(p.b)}`,bild));
+    const w=[{...p,d:-p.d},{...p,b:p.b===2?4:2},{...p,e:-p.e||1}];return pq(mc(`Welche Gleichung gehört zum Graphen?`,bild,glK(f,p),w.map(x=>glK(f,x)),`Ablesen: Amplitude ${m_(p.a)}, Mittellinie ${m_(p.e)}, Periode ${perT(p.b)}, Start ${px(-p.d)}.`));}
+  const mx=p.e+p.a,mn=p.e-p.a,beschr=`${f==="sin"?"Eine Sinusfunktion beginnt ":"Eine Kosinusfunktion hat den Hochpunkt "}${f==="sin"?"bei x = "+px(-p.d)+" steigend auf der Mittellinie":"bei x = "+px(-p.d)}. Höchster Wert ${m_(mx)}, tiefster Wert ${m_(mn)}, Periode ${perT(p.b)}.`;
+  const w=[{...p,a:p.a*2},{...p,b:1/p.b===p.b?3:1/p.b},{...p,e:-p.e||2},{...p,d:-p.d}].filter(x=>JSON.stringify(x)!==JSON.stringify(p));
+  return mc(`${beschr}<br>Welche Gleichung passt?`,"",glK(f,p),w.map(x=>glK(f,x)),`e = (${m_(mx)} + (${m_(mn)})) : 2 = ${m_(p.e)}, a = (${m_(mx)} − (${m_(mn)})) : 2 = ${m_(p.a)}, b = 2π : ${perT(p.b)} = ${m_(p.b)}${p.d?", d = "+(p.d>0?"":"−")+dT(Math.abs(p.d)):""}.`);}
+
+/* 3-4 Sachaufgaben (5 pro Runde) */
+function g3d(lv){const t=rnd(0,4);
+  if(t===0){const A=pick([1,1.5,2]),M=pick([2.5,3,3.5]),tt=pick([1,2,3,4,5]),h=A*Math.cos(Math.PI/6*tt)+M,q=lv===0?rnd(0,1):rnd(0,2);
+    const G=`h(t) = ${m_(A)} · cos(${fr("π",6)} · t) + ${m_(M)}`,S0=`Am Hafen gilt für den Wasserstand (in m) ${G}, t in Stunden nach Hochwasser.`;
+    if(q===0)return num(`${S0} Wie hoch steht das Wasser bei Niedrigwasser?`,M-A,"m",`Tiefster Wert: e − a = ${m_(M)} − ${m_(A)} = ${m_(M-A)} m`);
+    if(q===1)return num(`${S0} Nach wie vielen Stunden ist Niedrigwasser?`,6,"h",`Periode 2π : ${fr("π",6)} = 12 h. Niedrigwasser nach der halben Periode: 6 h.`);
+    const a=num(`${S0} Wie hoch steht das Wasser nach ${tt} Stunden? (Taschenrechner auf RAD, 2 Dezimalen)`,Math.round(h*100)/100,"m",`h(${tt}) = ${m_(A)} · cos(${fr("π",6)} · ${tt}) + ${m_(M)} ≈ ${m_(Math.round(h*100)/100)} m`);a.tol=.011;return a;}
+  if(t===1){const [ort,A]=pick([["Rom",3],["Arnstadt",4.3],["Stockholm",6.4]]),tt=pick([32,60,121,152,213,244,305]),v=A*Math.sin(2*Math.PI/365*(tt-80))+12.2,q=lv===0?0:rnd(0,1);
+    const S0=`Die Tageslänge in ${ort} (in h) ist f(t) = ${m_(A)} · sin(${fr("2π","365")} · (t − 80)) + 12,2, t = Tag im Jahr.`;
+    if(q===0)return num(`${S0} Wie lang ist der längste Tag?`,12.2+A,"h",`e + a = 12,2 + ${m_(A)} = ${m_(12.2+A)} h`);
+    const a=num(`${S0} Wie lang ist der Tag t = ${tt}? (RAD, 1 Dezimale)`,Math.round(v*10)/10,"h",`f(${tt}) = ${m_(A)} · sin(${fr("2π","365")} · ${tt-80}) + 12,2 ≈ ${m_(Math.round(v*10)/10)} h`);a.tol=.051;return a;}
+  if(t===2){const T=pick([2,3,4]),A=pick([0.8,1,1.2,1.5]),q=rnd(0,1);const G=`s(t) = ${m_(A)} · cos(${fr("2π",T)} · t)`;
+    if(q===0)return num(`Ein Kind schaukelt. Die Auslenkung (in m) ist ${G}, t in s. Wie lange dauert eine Schwingung?`,T,"s",`Periode: 2π : ${fr("2π",T)} = ${T} s`);
+    const tt=T/2;return num(`Ein Kind schaukelt: ${G} (in m, t in s). Wie groß ist die Auslenkung nach ${m_(tt)} s?`,-A,"m",`Nach einer halben Periode ist die Schaukel ganz hinten: s = −${m_(A)} m`);}
+  if(t===3){const fq=pick([220,330,440,660]),q=rnd(0,1);
+    if(q===0)return num(`Ein Ton schwingt nach y = 0,5 · sin(${2*fq}π · t), t in s. Wie oft schwingt er pro Sekunde?`,fq,"",`Periode 2π : ${2*fq}π = ${fr(1,fq)} s, also ${fq} Schwingungen pro Sekunde.`);
+    return num(`Ein Ton hat die Gleichung y = 0,5 · sin(${2*fq}π · t). Eine Oktave höher schwingt er doppelt so schnell. y = 0,5 · sin(b · t). Wie groß ist b? (als Vielfaches von π, gib nur die Zahl vor π ein)`,4*fq,"",`Doppelt so schnell: b = 2 · ${2*fq}π = ${4*fq}π`);}
+  const r=pick([20,30,40]),hA=r+2,q=rnd(0,1);const G=`h(t) = ${r} · sin(${fr("π",15)} · (t − 7,5)) + ${hA}`;
+  if(q===0)return num(`Eine Gondel im Riesenrad: ${G} (h in m, t in min). Wie hoch ist der höchste Punkt?`,r+hA,"m",`e + a = ${hA} + ${r} = ${r+hA} m`);
+  return num(`Eine Gondel im Riesenrad: ${G} (h in m, t in min). Wie lange dauert eine Umdrehung?`,30,"min",`Periode: 2π : ${fr("π",15)} = 30 min`);}
+
+/* ═══ Master-Level (nur im Trainer) ═══ */
+function gM1(){const t=rnd(0,4);
+  const L=[["sin x = 0,5",[1,6],[5,6]],["sin x = −0,5",[7,6],[11,6]],["cos x = 0,5",[1,3],[5,3]],["cos x = −0,5",[2,3],[4,3]],["2 · sin x + 1 = 0",[7,6],[11,6]],["2 · cos x − 1 = 0",[1,3],[5,3]]];
+  if(t<=2){const[g,a,b]=pick(L);const ok=`${pb(a[0],a[1])} und ${pb(b[0],b[1])}`;const all=L.map(x=>`${pb(x[1][0],x[1][1])} und ${pb(x[2][0],x[2][1])}`);
+    return mc(`Löse ${g} im Intervall [0; 2π]. Welche Lösungen gibt es?`,"",ok,all.filter(x=>x!==ok),`Am Einheitskreis gibt es zwei Winkel mit diesem Wert: ${ok}.`);}
+  if(t===3){const c=pick([0.3,0.6,0.8]),x1=Math.asin(c),x2=Math.PI-x1;const a=num(`sin x = ${m_(c)}. Die erste Lösung ist x₁ = sin⁻¹(${m_(c)}) ≈ ${m_(Math.round(x1*100)/100)}. Berechne die zweite Lösung in [0; 2π] (2 Dezimalen).`,Math.round(x2*100)/100,"",`x₂ = π − x₁ ≈ 3,14 − ${m_(Math.round(x1*100)/100)} ≈ ${m_(Math.round(x2*100)/100)}`);a.tol=.011;return a;}
+  return num(`Die Fähre braucht mindestens 3,75 m Wasser. Wasserstand h(t) = 1,5 · cos(${fr("π",6)} · t) + 3 (t in h nach Hochwasser). Bis wann (t in h) kann sie nach dem Hochwasser noch auslaufen?`,2,"h",`1,5 · cos(${fr("π",6)} · t) + 3 = 3,75 → cos(${fr("π",6)} · t) = 0,5 → ${fr("π",6)} · t = ${fr("π",3)} → t = 2`);}
+const tanBild=()=>{const S=pSys(-4,4,-3,3,28);return S.auf()+S.achsen()+S.kurve(Math.tan,"#C2410C",3)+
+  [-3,-1,1,3].map(k=>`<line x1="${S.X(k*Math.PI/2)}" y1="${S.Y(3)}" x2="${S.X(k*Math.PI/2)}" y2="${S.Y(-3)}" stroke="#999" stroke-dasharray="5 4"/>`).join("")+"</svg>";};
+function gM2(){const t=rnd(0,4),B=tanBild();
+  if(t===0)return pq(mc(`Das ist der Graph von f(x) = tan x. Welche Periode hat er?`,B,"π",["2π",fr("π",2),"4π"],`Der Tangens wiederholt sich schon nach π.`));
+  if(t===1)return pq(mc(`Wo hat f(x) = tan x Polstellen (senkrechte Asymptoten)?`,B,`x = ${fr("π",2)} + k · π`,[`x = k · π`,`x = ${fr("π",4)} + k · π`,`x = k · 2π`],`tan x = sin x : cos x. Wo cos x = 0 ist, also bei ${fr("π",2)} + k · π, ist der Tangens nicht definiert.`));
+  if(t===2)return mc(`Welchen Wertebereich hat f(x) = tan x?`,"","W = ℝ",["W = [−1; 1]","W = [0; ∞[","W = ]−π; π["],`Der Tangens nimmt jeden Wert an: W = ℝ.`);
+  if(t===3)return num(`Berechne tan ${fr("π",4)} ohne Taschenrechner.`,1,"",`Bei ${fr("π",4)} (45°) sind sin und cos gleich groß, also tan = 1.`);
+  return pq(mc(`Welche Symmetrie hat der Graph von f(x) = tan x?`,B,"punktsymmetrisch zum Koordinatenursprung",["achsensymmetrisch zur y-Achse","keine Symmetrie","achsensymmetrisch zur x-Achse"],`tan(−x) = −tan x: punktsymmetrisch zum Ursprung.`));}
+function gM3(){const D=pick([
+   {s:"Tageslänge in Oslo (h): 21. März 12,2 · 21. Juni 18,8 · 21. Sept. 12,4 · 21. Dez. 6,0",mx:18.8,mn:6.0,per:12,ein:"Monate"},
+   {s:"Mittlere Temperatur in Arnstadt (°C): Januar 0,2 · April 8,1 · Juli 18,3 · Oktober 9,2",mx:18.3,mn:0.2,per:12,ein:"Monate"},
+   {s:"Wasserstand im Hafen (m), alle 3 h ab Hochwasser: 4,4 · 2,9 · 1,3 · 2,8 · 4,3",mx:4.4,mn:1.3,per:12,ein:"Stunden"}]),q=rnd(0,2);
+  if(q===0){const a=num(`Messwerte: ${D.s}. Schätze die Mittellinie e = (max + min) : 2 (1 Dezimale).`,Math.round((D.mx+D.mn)*5)/10,"",`(${m_(D.mx)} + ${m_(D.mn)}) : 2 ≈ ${m_(Math.round((D.mx+D.mn)*5)/10)}. Messwerte schwanken – ein Modell ist immer nur eine Näherung.`);a.tol=.11;return a;}
+  if(q===1){const a=num(`Messwerte: ${D.s}. Schätze die Amplitude a = (max − min) : 2 (1 Dezimale).`,Math.round((D.mx-D.mn)*5)/10,"",`(${m_(D.mx)} − ${m_(D.mn)}) : 2 ≈ ${m_(Math.round((D.mx-D.mn)*5)/10)}`);a.tol=.11;return a;}
+  return mc(`Messwerte: ${D.s}. Die Periode ist ${D.per} ${D.ein}. Welches b passt?`,"",fr("π",6),[fr("π",12),"6",fr("2π",3)],`b = 2π : 12 = ${fr("π",6)}`);}
+
+const MASTER=[{id:"m1",nr:"M-1",name:"Gleichungen lösen",gen:gM1,runde:5},{id:"m2",nr:"M-2",name:"Tangensfunktion",gen:gM2,runde:5},{id:"m3",nr:"M-3",name:"Modellieren",gen:gM3,runde:5}];
 const masterSichtbar=()=>MASTER.length>0&&(S.lehrer||stars("m")>=3);
 const mfertig=id=>!!S.mcredit[id];
 function masterOffen(sp){if(S.lehrer)return true;if(stars("m")<3)return false;const i=MASTER.indexOf(sp);return MASTER.slice(0,i).every(t=>mfertig(t.id));}
